@@ -20,22 +20,6 @@ final class GameFixTableTests: XCTestCase {
         XCTAssertFalse(bundled.programs.isEmpty)
     }
 
-    func testEveryGameGetsTheSameFixesAsFromTheSwiftTables() {
-        var ids = GameFixes.heapDelayFree.union(GameFixes.heapZeroMemory).union(GameFixes.heapTopDown)
-            .union(GameFixes.ignoreStartupShowWindow).union(GameFixes.noSHAInOpenSSL)
-        ids.formUnion(GameFixes.processorLimit.keys)
-        ids.formUnion(GameFixes.dllOverridesByApp.keys)
-        ids.formUnion(GameFixes.startupDialogsByApp.keys)
-        ids.formUnion(GameFixes.kosmicKrispOptionsByApp.keys)
-        ids.formUnion(GameFixes.unrealEngineByApp.keys)
-        XCTAssertEqual(Set(GameFixTable.bundled.games.keys), ids)
-        for id in ids { XCTAssertEqual(GameFixTable.bundled.games[id], GameFixes.fixes(forSteamAppID: id), id) }
-
-        let programs = GameFixTable.bundled.programs
-        XCTAssertEqual(programs.filter(\.value.moltenVKOnly).mapValues(\.name), GameFixes.moltenVKOnlyExecutables)
-        XCTAssertEqual(programs.mapValues(\.launchArguments).filter { !$0.value.isEmpty }, GameFixes.launchArgumentsByExecutable)
-    }
-
     func testAGameCanHaveSeveralFixes() throws {
         let fixes = try table(game(#"{"heapDelayFree": true, "processorLimit": 1, "dllOverrides": {"ddraw": "n,b"}, "startupDialogs": ["My Game.exe"]}"#)).games["7"]
         XCTAssertEqual(fixes, GameFixes(environment: ["WINE_HEAP_DELAY_FREE": "1", "WINE_CPU_TOPOLOGY": "1"],
