@@ -120,6 +120,8 @@
 "settings.login_item" = "登录时自动打开 FineWine";
 "settings.shortcuts_row" = "快捷应用目录";
 "settings.prefixes_logs_row" = "容器与日志目录";
+"settings.log_limit_label" = "运行日志大小上限";
+"settings.log_limit_desc" = "超过此大小后，日志只保留开头和最新的输出。";
 
 /* Prefix Context Menu */
 "context.run_installer" = "运行安装程序…";
@@ -1594,3 +1596,5 @@
 "steam.err_runner_no_game" = "Steam 请求的 %@ 不在游戏文件夹内，因此无法向虚拟机公开。";
 "steam.err_runner_no_play" = "“%1$@”使用 %2$@ 运行程序，目前尚不支持运行 Steam 游戏。请更新 Seemless 后重试。";
 "steam.err_runner_no_vm_bridge" = "“%@”在虚拟机中运行程序，而当前 FineWine 的所有运行时都缺少适用于虚拟机的 Steam 桥接。请更新 FineWine 后重试。";
+"config.unreal_engine_videos_title" = "Unreal Engine videos (experimental)";
+"config.unreal_engine_videos_desc" = "Offers Unreal Engine Electra the system-memory NV12 video path needed by some macOS games. Per prefix, off by default; turn it off to restore the normal decoder path.";
