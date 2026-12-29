@@ -75,6 +75,13 @@ final class AppModel: ObservableObject {
     @Published var showsTagManager = false
     /// The Profiles manager sheet (`ProfileManagerSheet`), from the sidebar or a Profile card.
     @Published var showsProfileManager = false
+    /// Profiles waiting for the user to see what they change; the first one is on screen.
+    @Published var profilePreviews: [ProfilePreview] = []
+    /// Set to nil when its sheet is closed, whatever was chosen: then the next one is shown.
+    var shownProfilePreview: ProfilePreview? {
+        get { profilePreviews.first }
+        set { if newValue == nil, !profilePreviews.isEmpty { profilePreviews.removeFirst() } }
+    }
 
     /// What Discord was last told, for the settings to show.
     @Published var discordState: DiscordConnection.State = .idle
@@ -564,10 +571,10 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Turns the known fixes of the prefix's games on or off (the "Game fixes" tag).
-    func setGameFixes(_ on: Bool, in prefix: Prefix) {
+    /// Turns the game fixes of the prefix on or off, or changes which it has (the "Game fixes" tag).
+    func setGameFixes(_ on: Bool, changes: GameFixChanges? = nil, in prefix: Prefix) {
         guard busy[prefix.id] == nil else { return }
-        do { replace(try service.setGameFixes(on, in: self.prefix(prefix.id) ?? prefix)) }
+        do { replace(try service.setGameFixes(on, changes: changes, in: self.prefix(prefix.id) ?? prefix)) }
         catch { show(error, title: tr("dialog.err_settings_save")) }
     }
 
@@ -1726,15 +1733,39 @@ extension AppModel {
         for url in Panels.chooseProfileFiles() { importProfile(from: url) }
     }
 
-    /// Adds the profile in a `.finewine` file (from the import panel, or opened from Finder).
+    /// Shows what the profile in a `.finewine` file sets (from the import panel, or opened from
+    /// Finder), before it is added or used.
     func importProfile(from url: URL) {
         do {
-            let profile = try service.profiles.importProfile(from: url)
-            profiles = service.profiles.list()
-            alert = AppAlert(title: tr("profile.imported_title"), message: tr("profile.imported", profile.name))
+            let profile = try ProfileStore.readShared(url)
+            profilePreviews.append(ProfilePreview(profile: profile, isShared: true))
             openMainWindow()
         } catch {
             show(error, title: tr("profile.err_import"))
+        }
+    }
+
+    /// Adds a shared profile to the user's, and switches `prefix` to it if one was chosen. What
+    /// the prefix had is kept as a profile first, so that there is a way back.
+    func accept(_ preview: ProfilePreview, for prefix: Prefix?) {
+        do {
+            if let prefix {
+                try service.profiles.keep(prefix.metadata.settings, name: tr("profile.kept_name", prefix.name))
+            }
+            let profile = preview.isShared ? try service.profiles.add(shared: preview.profile) : preview.profile
+            profiles = service.profiles.list()
+            guard let prefix else {
+                alert = AppAlert(title: tr("profile.imported_title"), message: tr("profile.imported", profile.name))
+                return
+            }
+            // Busy from now on, not once the task runs: nothing else changes the settings meanwhile.
+            busy[prefix.id] = tr("splash.applying_settings")
+            Task {
+                await apply(profile.settings, runtimeID: prefix.metadata.runtimeID, profileID: profile.id, to: prefix)
+                busy[prefix.id] = nil
+            }
+        } catch {
+            show(error, title: tr("profile.err_save"))
         }
     }
 }

@@ -485,8 +485,7 @@ switch back. See
 ## Profiles
 
 A profile is a set of prefix settings saved under a name. None are built in: what a particular
-game needs is not a profile's job but a game fix (`game-fixes.json`), applied by itself in any
-prefix while **Known fixes for games** (Configuration > Graphics) is on. For example, `Endfield.exe` gets `-force-d3d11` and keeps
+game is known to need is a game fix (`game-fixes.json`), applied by itself in any prefix while **Known fixes for games** (Configuration > Graphics) is on. For example, `Endfield.exe` gets `-force-d3d11` and keeps
 its prefix on MoltenVK. Defaults that suit games in general are FineWine's own: a new prefix is
 Windows 11 reporting build 26100 (24H2), with DXMT and the hypervisor flag hidden.
 
@@ -496,14 +495,19 @@ Windows 11 reporting build 26100 (24H2), with DXMT and the hypervisor flag hidde
 - **Use one** when making a prefix (the New Prefix sheet), or switch a prefix to one in its
   Configuration: the profile's settings go into the editor, and **Apply** stores them. A prefix
   remembers its profile and shows it, marked "(changed)" once its settings differ.
+- **Change the game fixes** from a prefix's **Game fixes** tag, under Advanced: turn a known one
+  off, or add one. For a game with no tag: Configuration → Graphics → Game fixes in detail. A
+  profile carries these changes.
 - **Share one** as a `.finewine` file (Configuration → Profile → Export Profile). Opening a
-  `.finewine` file, or **Import Profile…**, adds it. An imported profile gets an id of its own
+  `.finewine` file, or **Import Profile…**, first says what it sets; then it can be added, or
+  used for a prefix at once, whose settings are kept as a profile to go back to. An imported profile gets an id of its own
   and, if the name is taken, a number after it. A profile carries every setting, the prefix's
   environment variables and DLL overrides included, so check those before sharing.
 
 Profiles are stored one JSON file each in `~/Library/Application Support/FineWine/Profiles`
 (files from older versions still load; their game-specific fields are ignored). A `.finewine`
-file is the same profile wrapped with a marker and a format version:
+file is the same profile wrapped with a marker and a format version (2 when it changes the game
+fixes, else 1):
 
 ```json
 {
