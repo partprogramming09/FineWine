@@ -194,6 +194,32 @@ final class SettingsChangesTests: XCTestCase {
         XCTAssertEqual(SettingsChanges.oneLine("a\u{202E}b\u{2066}c\u{0}d\u{85}e"), "a\u{23CE}b\u{23CE}c\u{23CE}d\u{23CE}e")
     }
 
+    func testOnlyTheLastOfARepeatedVariableCounts() {
+        func settings(_ values: [String]) -> PrefixSettings {
+            var settings = PrefixSettings()
+            settings.environment = values.map { EnvironmentVariable(name: "A", value: $0) }
+            return settings
+        }
+        XCTAssertEqual(SettingsChanges.summary(from: settings(["1", "2"]), to: settings(["2", "1"])), ["Environment variable set: A=1"])
+        XCTAssertEqual(SettingsChanges.summary(from: settings(["1", "2"]), to: settings(["2"])), [])
+    }
+
+    func testDirect3D9IsSaidOnce() throws {
+        for backend in Direct3D9Backend.allCases where backend != PrefixSettings().direct3D9Backend {
+            XCTAssertEqual(summary { $0.direct3D9Backend = backend }.count, 1, "\(backend)")
+        }
+    }
+
+    func testEditsNotAppliedAreSaidToo() {
+        var edited = PrefixSettings()
+        edited.metalHUD = true
+        XCTAssertEqual(SettingsChanges.summary(from: PrefixSettings(), edited: edited, to: PrefixSettings()),
+                       ["Turned off: Start with the Metal performance overlay shown"])
+        var profile = edited
+        profile.gameFixChanges.processorLimit = 8
+        XCTAssertEqual(SettingsChanges.summary(from: PrefixSettings(), edited: edited, to: profile).count, 2, "each is said once")
+    }
+
     func testGoingBackSaysTheOpposite() {
         var old = PrefixSettings()
         old.gameFixChanges = .init(off: [.heapTopDown], added: [.heapZeroMemory], processorLimit: 8)

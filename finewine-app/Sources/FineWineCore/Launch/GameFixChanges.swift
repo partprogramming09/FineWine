@@ -53,6 +53,9 @@ public enum GameFixKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// Says that the known fix is turned off.
+    public var offSummary: String { tr("profile.change_known_off", title) }
+
     /// The fix named without its value, for a profile that turns it off in any game.
     var title: String {
         switch self {

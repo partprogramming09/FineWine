@@ -65,7 +65,7 @@ struct ProfileManagerSheet: View {
         .onAppear { model.reloadProfiles() }
         .sheet(item: $model.shownProfilePreview) { ProfilePreviewSheet(preview: $0).id($0.id).environmentObject(model) }
         // The window's own alert would stay behind this sheet.
-        .alert(item: $model.alert) { alert in
+        .alert(item: $model.shownAlert) { alert in
             Alert(title: Text(alert.title), message: Text(alert.message), dismissButton: .default(Text(l10n.tr("app.ok"))))
         }
     }

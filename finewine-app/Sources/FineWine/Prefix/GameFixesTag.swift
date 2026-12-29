@@ -111,6 +111,10 @@ struct GameFixesPanel: View {
                         if let limit = changes.processorLimit {
                             addedRow(GameFixKind.processorLimit.summary(String(limit))) { change { $0.processorLimit = nil } }
                         }
+                        // Turned off, by a profile, but not a fix of these games: it would count for the next one.
+                        ForEach(offElsewhere, id: \.self) { kind in
+                            addedRow(kind.offSummary, detail: nil) { change { $0.off.remove(kind) } }
+                        }
                     }
                     .disabled(!on)
                     HStack(spacing: 8) {
@@ -135,6 +139,10 @@ struct GameFixesPanel: View {
 
     private var addedKinds: [GameFixKind] { GameFixKind.switches.filter(changes.added.contains) }
 
+    private var offElsewhere: [GameFixKind] {
+        GameFixKind.allCases.filter { kind in changes.off.contains(kind) && !known.contains { $0.kind == kind } }
+    }
+
     private func knownRow(_ fix: KnownGameFix) -> some View {
         Toggle(isOn: Binding(get: { !changes.off.contains(fix.kind) && !changes.replaces(fix.kind) }, set: { wanted in
             change {
@@ -148,11 +156,11 @@ struct GameFixesPanel: View {
         .disabled(changes.replaces(fix.kind))
     }
 
-    private func addedRow(_ text: String, remove: @escaping () -> Void) -> some View {
+    private func addedRow(_ text: String, detail: String? = "gamefix.added_by_you", remove: @escaping () -> Void) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(text).fixedSize(horizontal: false, vertical: true)
-                Text(l10n.tr("gamefix.added_by_you")).font(.footnote).foregroundStyle(.secondary)
+                if let detail { Text(l10n.tr(detail)).font(.footnote).foregroundStyle(.secondary) }
             }
             Spacer()
             Button(action: remove) { Image(systemName: "minus.circle") }

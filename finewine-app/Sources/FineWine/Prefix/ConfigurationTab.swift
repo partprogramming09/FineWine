@@ -174,13 +174,21 @@ struct ConfigurationTab: View {
             onlyFixes.gameFixes = new.gameFixes
             onlyFixes.gameFixChanges = new.gameFixChanges
             if onlyFixes == new {
-                draft.gameFixes = new.gameFixes
-                draft.gameFixChanges = new.gameFixChanges
+                if old.gameFixes != new.gameFixes { draft.gameFixes = new.gameFixes }
+                if old.gameFixChanges != new.gameFixChanges { draft.gameFixChanges = new.gameFixChanges }
             } else {
                 load(new)
             }
         }
         .onChange(of: prefix.metadata.profileID) { _, id in profileID = id }
+        // Also when the profile has what is stored already: what was only edited here goes.
+        .onChange(of: model.usedProfile) { _, used in
+            guard let used, used.prefixID == prefix.id else { return }
+            load(used.profile.settings)
+            profileID = used.profile.id
+        }
+        .onChange(of: edited, initial: true) { _, settings in model.drafts[prefix.id] = settings }
+        .onDisappear { model.drafts[prefix.id] = nil }
         // The bar at the top scrolls away with the settings, and a change made further down
         // was easy to leave unapplied (a switch turned on, never stored). While something is
         // unapplied the same two buttons stay in reach in the corner.
@@ -241,8 +249,7 @@ struct ConfigurationTab: View {
                     ForEach(model.profiles) { profile in
                         Button {
                             // Says what it changes first, and keeps what the prefix has.
-                            model.profilePreviews.append(ProfilePreview(profile: profile, isShared: false, prefixID: prefix.id,
-                                                                         unapplied: edited))
+                            model.profilePreviews.append(ProfilePreview(profile: profile, isShared: false, prefixID: prefix.id))
                         } label: {
                             if profile.id == profileID { Label(profile.name, systemImage: "checkmark") } else { Text(profile.name) }
                         }

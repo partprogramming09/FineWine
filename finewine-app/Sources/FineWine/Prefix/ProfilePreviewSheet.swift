@@ -9,8 +9,13 @@ struct ProfilePreview: Identifiable {
     var isShared: Bool
     /// The prefix it was chosen for; nil to ask.
     var prefixID: UUID?
-    /// What was edited in Configuration and not applied, which using the profile replaces too.
-    var unapplied: PrefixSettings?
+}
+
+/// A profile that was put to use for a prefix. Each time is another one, also for the same two.
+struct ProfileUse: Equatable {
+    let id = UUID()
+    var prefixID: UUID
+    var profile: SettingsProfile
 }
 
 /// Says what a profile changes before it changes anything. A shared one can also just be added.
@@ -30,7 +35,8 @@ struct ProfilePreviewSheet: View {
 
     var body: some View {
         let profile = preview.profile, prefix = prefix
-        let changes = SettingsChanges.summary(from: prefix?.metadata.settings ?? PrefixSettings(), to: profile.settings)
+        let changes = SettingsChanges.summary(from: prefix?.metadata.settings ?? PrefixSettings(),
+                                              edited: prefix.flatMap { model.drafts[$0.id] }, to: profile.settings)
         let problem = profile.settings.validationProblems().first
             ?? (prefix.map { model.isRunning($0) } == true ? l10n.tr("profile.preview_running") : nil)
         VStack(alignment: .leading, spacing: 14) {

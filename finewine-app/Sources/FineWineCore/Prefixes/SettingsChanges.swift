@@ -36,13 +36,24 @@ public enum SettingsChanges {
         "dualSenseImprovedRumble": "config.ds_rumble_improved_title",
     ]
 
+    /// The same, when some settings were also edited and not applied: what differs from either.
+    public static func summary(from stored: PrefixSettings, edited: PrefixSettings?, to new: PrefixSettings) -> [String] {
+        let lines = summary(from: stored, to: new)
+        return lines + (edited.map { summary(from: $0, to: new) } ?? []).filter { !lines.contains($0) }
+    }
+
     /// One line per change; empty when nothing changes. A setting with no title is in the last
     /// line by its name in the file, so none is left unsaid.
     public static func summary(from old: PrefixSettings, to new: PrefixSettings) -> [String] {
         var lines: [String] = []
         // Names and values are written out: they are what a shared profile could misuse,
         // so they also come first.
-        let oldVariables = old.environment.map { "\($0.name)=\($0.value)" }, newVariables = new.environment.map { "\($0.name)=\($0.value)" }
+        // Of a name that is there twice, the last value counts.
+        func inUse(_ all: [EnvironmentVariable]) -> [String] {
+            all.enumerated().filter { item in !all[(item.offset + 1)...].contains { $0.name == item.element.name } }
+                .map { "\($0.element.name)=\($0.element.value)" }
+        }
+        let oldVariables = inUse(old.environment), newVariables = inUse(new.environment)
         lines += newVariables.filter { !oldVariables.contains($0) }.map { tr("profile.change_env_set", $0) }
         let names = Set(new.environment.map(\.name))
         lines += old.environment.map(\.name).filter { !names.contains($0) }.map { tr("profile.change_env_removed", $0) }
@@ -69,7 +80,8 @@ public enum SettingsChanges {
         }
 
         let said: Set<String> = ["gameFixChanges", "windowsVersion", "windowsBuild", "graphicsBackend", "direct3D9Backend",
-                                 "vulkanDriver", "direct3D12Backend", "environment", "dllOverrides", "foldersKeptInPrefix"]
+                                 "vulkanDriver", "direct3D12Backend", "environment", "dllOverrides", "foldersKeptInPrefix",
+                                 "legacyDirect3DOnVulkan"] // the last one repeats direct3D9Backend
         let before = values(old), after = values(new)
         var titled: [(title: String, line: String)] = [], others: [String] = []
         for name in Set(before.keys).union(after.keys).subtracting(said) {
@@ -124,7 +136,7 @@ public enum SettingsChanges {
             old.off.remove(.processorLimit)
             new.off.remove(.processorLimit)
         }
-        lines += GameFixKind.allCases.filter { new.off.contains($0) && !old.off.contains($0) }.map { tr("profile.change_known_off", $0.title) }
+        lines += GameFixKind.allCases.filter { new.off.contains($0) && !old.off.contains($0) }.map { $0.offSummary }
         lines += GameFixKind.allCases.filter { old.off.contains($0) && !new.off.contains($0) }.map { tr("profile.change_known_on", $0.title) }
         return lines
     }

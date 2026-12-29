@@ -17,7 +17,8 @@ the same setting as Configuration → "Known fixes for games", stored at once an
 game's next start.
 
 Under **Advanced** the panel lists each fix with where it comes from. One can be turned off
-alone, and a plain switch or a processor limit can be added. For a game with no known fixes the
+alone, and a plain switch or a processor limit can be added. `moltenVKOnly` is not listed: it
+chooses the Vulkan driver and does not follow the switch. For a game with no known fixes the
 same panel opens from Configuration → Graphics → "Game fixes in detail".
 
 These changes are part of the prefix's settings (`gameFixChanges`), so they apply to every

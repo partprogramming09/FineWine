@@ -190,7 +190,7 @@ struct MainWindow: View {
         .sheet(item: $model.runnerProgramsRequest) { request in
             RunnerProgramsSheet(prefixID: request.id).environmentObject(model)
         }
-        .alert(item: Binding(get: { model.showsProfileManager ? nil : model.alert }, set: { model.alert = $0 })) { alert in
+        .alert(item: Binding(get: { model.showsProfileManager ? nil : model.shownAlert }, set: { model.shownAlert = $0 })) { alert in
             Alert(title: Text(alert.title), message: Text(alert.message), dismissButton: .default(Text(l10n.tr("app.ok"))))
         }
         .onAppear {

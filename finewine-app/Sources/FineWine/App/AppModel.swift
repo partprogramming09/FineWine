@@ -77,6 +77,16 @@ final class AppModel: ObservableObject {
     @Published var showsProfileManager = false
     /// Profiles waiting for the user to see what they change; the first one is on screen.
     @Published var profilePreviews: [ProfilePreview] = []
+    /// What the open Configuration tab shows for its prefix, applied or not. Using a profile from
+    /// anywhere replaces it, so it is kept too.
+    var drafts: [UUID: PrefixSettings] = [:]
+    /// The last profile put to use, for the Configuration tab to show it.
+    @Published var usedProfile: ProfileUse?
+    /// An alert and a sheet cannot open together: alerts wait for the last preview to close.
+    var shownAlert: AppAlert? {
+        get { profilePreviews.isEmpty ? alert : nil }
+        set { alert = newValue }
+    }
     /// Set to nil when its sheet is closed, whatever was chosen: then the next one is shown.
     var shownProfilePreview: ProfilePreview? {
         get { profilePreviews.first }
@@ -1741,8 +1751,13 @@ extension AppModel {
             profilePreviews.append(ProfilePreview(profile: profile, isShared: true))
             openMainWindow()
         } catch {
-            show(error, title: tr("profile.err_import"))
+            tellAboutProfile(tr("profile.err_import"), error.localizedDescription)
         }
+    }
+
+    /// One alert for several files: a later one must not take the place of one still waiting.
+    private func tellAboutProfile(_ title: String, _ message: String) {
+        alert = AppAlert(title: alert?.title ?? title, message: [alert?.message, message].compactMap { $0 }.joined(separator: "\n\n"))
     }
 
     /// Adds a shared profile to the user's, and switches `prefix` to it if one was chosen. What
@@ -1750,16 +1765,17 @@ extension AppModel {
     func accept(_ preview: ProfilePreview, for prefix: Prefix?) {
         do {
             if let prefix {
-                for settings in [prefix.metadata.settings, preview.unapplied].compactMap({ $0 }) {
+                for settings in [prefix.metadata.settings, drafts[prefix.id]].compactMap({ $0 }) {
                     try service.profiles.keep(settings, name: tr("profile.kept_name", prefix.name))
                 }
             }
             let profile = preview.isShared ? try service.profiles.add(shared: preview.profile) : preview.profile
             profiles = service.profiles.list()
             guard let prefix else {
-                alert = AppAlert(title: tr("profile.imported_title"), message: tr("profile.imported", profile.name))
+                tellAboutProfile(tr("profile.imported_title"), tr("profile.imported", profile.name))
                 return
             }
+            usedProfile = ProfileUse(prefixID: prefix.id, profile: profile)
             // Busy from now on, not once the task runs: nothing else changes the settings meanwhile.
             busy[prefix.id] = tr("splash.applying_settings")
             Task {
