@@ -783,9 +783,9 @@ public struct PrefixSettings: Codable, Equatable, Sendable {
         nativeMacUIVersion = Self.currentNativeMacUIVersion
         starRailWorkarounds = try c.decodeIfPresent(Bool.self, forKey: .starRailWorkarounds) ?? d.starRailWorkarounds
         gameFixes = try c.decodeIfPresent(Bool.self, forKey: .gameFixes) ?? d.gameFixes
-        // Changes this FineWine cannot read (a fix from a newer one) must not make the prefix
-        // disappear from the list. A shared profile is checked when it is imported.
-        gameFixChanges = ((try? c.decodeIfPresent(GameFixChanges.self, forKey: .gameFixChanges)) ?? nil) ?? d.gameFixChanges
+        // A fix this FineWine does not know (from a newer one) is dropped and the rest is kept: it
+        // must not make the prefix disappear. A shared profile is checked when it is imported.
+        gameFixChanges = ((try? c.decodeIfPresent(GameFixChanges.Readable.self, forKey: .gameFixChanges)) ?? nil)?.changes ?? d.gameFixChanges
         startWineAhead = try c.decodeIfPresent(Bool.self, forKey: .startWineAhead) ?? d.startWineAhead
         // A folder this FineWine does not know (from a newer one) is dropped.
         // Settings stored before Documents was always kept get it too.

@@ -559,7 +559,8 @@ struct ConfigurationTab: View {
                 Row(label: l10n.tr("gamefix.choose_label"), detail: l10n.tr("gamefix.choose_detail")) {
                     GameFixesButton(prefix: prefix)
                 }
-                .disabled(lacks(.compatSwitches) || !draft.gameFixes)
+                // The panel changes what is stored, not the draft.
+                .disabled(lacks(.compatSwitches) || !prefix.metadata.settings.gameFixes)
                 Toggle(isOn: $draft.hideWineExports) {
                     Text(l10n.tr("config.hide_wine_title"))
                     Text(l10n.tr("config.hide_wine_desc"))

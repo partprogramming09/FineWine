@@ -135,11 +135,8 @@ struct GameFixesPanel: View {
 
     private var addedKinds: [GameFixKind] { GameFixKind.switches.filter(changes.added.contains) }
 
-    /// A processor limit of the user's own takes the place of the known one.
-    private func isReplaced(_ fix: KnownGameFix) -> Bool { fix.kind == .processorLimit && changes.processorLimit != nil }
-
     private func knownRow(_ fix: KnownGameFix) -> some View {
-        Toggle(isOn: Binding(get: { !changes.off.contains(fix.kind) && !isReplaced(fix) }, set: { wanted in
+        Toggle(isOn: Binding(get: { !changes.off.contains(fix.kind) && !changes.replaces(fix.kind) }, set: { wanted in
             change {
                 if wanted { $0.off.remove(fix.kind) } else { $0.off.insert(fix.kind) }
             }
@@ -148,7 +145,7 @@ struct GameFixesPanel: View {
             Text(l10n.tr("gamefix.source", fix.source))
         }
         .toggleStyle(.checkbox)
-        .disabled(isReplaced(fix))
+        .disabled(changes.replaces(fix.kind))
     }
 
     private func addedRow(_ text: String, remove: @escaping () -> Void) -> some View {

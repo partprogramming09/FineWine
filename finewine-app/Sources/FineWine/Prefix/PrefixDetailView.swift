@@ -109,7 +109,7 @@ struct PrefixTagLine: View {
                 Pill(text: l10n.tr("steam.prefix_pill"), symbol: "gamecontroller.fill", tint: Look.accent)
                     .help(l10n.tr("steam.prefix_pill_help", appID))
             }
-            if !knownFixes.isEmpty || !prefix.metadata.settings.gameFixChanges.isEmpty {
+            if !model.isOnRunner(prefix), !knownFixes.isEmpty || !prefix.metadata.settings.gameFixChanges.isEmpty {
                 GameFixesTag(prefix: prefix, known: knownFixes)
             }
             if let profile = model.profile(for: prefix) {

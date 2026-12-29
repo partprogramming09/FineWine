@@ -96,6 +96,12 @@ public struct GameFixChanges: Codable, Equatable, Sendable {
 
     public var isEmpty: Bool { self == GameFixChanges() }
 
+    /// Whether a fix of the user's own takes the place of the game's known one of this kind:
+    /// then turning the known one on or off changes nothing.
+    public func replaces(_ kind: GameFixKind) -> Bool {
+        added.contains(kind) || (kind == .processorLimit && processorLimit != nil)
+    }
+
     private struct Name: CodingKey {
         var stringValue: String
         var intValue: Int? { nil }
@@ -122,12 +128,34 @@ public struct GameFixChanges: Codable, Equatable, Sendable {
         }
     }
 
+    /// The changes stored with a prefix, without what this FineWine does not know.
+    struct Readable: Decodable {
+        var changes = GameFixChanges()
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Name.self)
+            func kinds(_ key: Name) -> Set<GameFixKind> {
+                Set(((try? c.decodeIfPresent([String].self, forKey: key)) ?? nil ?? []).compactMap(GameFixKind.init(rawValue:)))
+            }
+            changes.off = kinds(.off)
+            changes.added = kinds(.added).intersection(GameFixKind.switches)
+            let limit = (try? c.decodeIfPresent(Int.self, forKey: .processorLimit)) ?? nil
+            changes.processorLimit = limit.flatMap { GameFixKind.processorLimits.contains($0) ? $0 : nil }
+        }
+    }
+
     /// Lists in a fixed order, so that the same changes always make the same file.
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: Name.self)
         if !off.isEmpty { try c.encode(off.map(\.rawValue).sorted(), forKey: .off) }
         if !added.isEmpty { try c.encode(added.map(\.rawValue).sorted(), forKey: .added) }
         try c.encodeIfPresent(processorLimit, forKey: .processorLimit)
+    }
+
+    /// The changes that do something: without the runtime's switches, only turning off the fixes
+    /// FineWine applies itself.
+    func effective(withSwitches: Bool) -> GameFixChanges {
+        withSwitches ? self : GameFixChanges(off: off.intersection([.launchArguments, .unrealEngine]))
     }
 
     /// For the launch log, so that a report says the game did not start with the usual fixes.

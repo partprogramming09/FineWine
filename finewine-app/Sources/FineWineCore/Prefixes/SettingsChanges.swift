@@ -92,8 +92,14 @@ public enum SettingsChanges {
     }
 
     static func oneLine(_ text: String) -> String {
-        text.components(separatedBy: CharacterSet.newlines.union(.controlCharacters)).joined(separator: "\u{23CE}")
+        text.components(separatedBy: lineBreaking).joined(separator: "\u{23CE}")
     }
+
+    /// Line breaks, control characters and those that turn the direction of the text around.
+    /// Not all of `.controlCharacters`: it also has the joiners that emoji and Persian use.
+    private static let lineBreaking = CharacterSet.newlines
+        .union(CharacterSet(charactersIn: "\u{0}"..."\u{1F}")).union(CharacterSet(charactersIn: "\u{7F}"..."\u{9F}"))
+        .union(CharacterSet(charactersIn: "\u{202A}"..."\u{202E}")).union(CharacterSet(charactersIn: "\u{2066}"..."\u{2069}"))
 
     /// The lines about the game fixes alone.
     public static func gameFixes(in settings: PrefixSettings) -> [String] {

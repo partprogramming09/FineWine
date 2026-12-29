@@ -60,7 +60,9 @@ final class GameFixChangesTests: XCTestCase {
         let all = GameFixChanges(off: [.heapDelayFree], added: [.heapZeroMemory, .heapTopDown], processorLimit: 4)
         XCTAssertTrue(try launch(steamAppID: nil, all).notes.contains(note))
         XCTAssertFalse(try launch(steamAppID: nil, on: false, all).notes.contains(note), "none are applied")
-        XCTAssertFalse(try launch(steamAppID: nil, all, capabilities: []).notes.contains(note), "the runtime has no switches")
+        XCTAssertFalse(try launch(steamAppID: nil, all, capabilities: []).notes.contains { $0.contains("game fixes") }, "the runtime has no switches")
+        XCTAssertTrue(try launch(steamAppID: nil, .init(off: [.launchArguments, .heapDelayFree]), capabilities: []).notes
+            .contains("FineWine: this prefix changes the game fixes (off: launchArguments)"), "FineWine applies this one itself")
         XCTAssertFalse(try launch(steamAppID: nil, .init()).notes.contains { $0.contains("game fixes") })
     }
 
@@ -101,6 +103,18 @@ final class GameFixChangesTests: XCTestCase {
             XCTAssertEqual(settings.dpi, 120)
             XCTAssertTrue(settings.gameFixChanges.isEmpty, json)
         }
+    }
+
+    func testAPrefixKeepsTheChangesItCanRead() throws {
+        let json = #"{"off": ["heapDelayFree", "fromANewerOne"], "added": ["heapZeroMemory", "dllOverrides"], "processorLimit": 8, "new": 1}"#
+        let settings = try JSONDecoder().decode(PrefixSettings.self, from: Data(#"{"gameFixChanges": \#(json)}"#.utf8))
+        XCTAssertEqual(settings.gameFixChanges, GameFixChanges(off: [.heapDelayFree], added: [.heapZeroMemory], processorLimit: 8))
+    }
+
+    func testAnAddedFixTakesThePlaceOfTheKnownOne() {
+        let changes = GameFixChanges(added: [.heapZeroMemory], processorLimit: 8)
+        XCTAssertEqual(GameFixKind.allCases.filter(changes.replaces), [.heapZeroMemory, .processorLimit])
+        XCTAssertEqual(GameFixKind.allCases.filter(GameFixChanges(off: [.heapTopDown]).replaces), [])
     }
 
     // MARK: Profiles
@@ -171,6 +185,13 @@ final class SettingsChangesTests: XCTestCase {
     func testAValueCannotPassForAnotherLine() {
         XCTAssertEqual(summary { $0.environment = [EnvironmentVariable(name: "A", value: "1\n\nIt changes nothing.\r\u{2028}")] },
                        ["Environment variable set: A=1\u{23CE}\u{23CE}It changes nothing.\u{23CE}\u{23CE}"])
+    }
+
+    func testANameKeepsItsJoinedEmojiButCannotTurnTheTextAround() {
+        for name in ["\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} Co-op", "\u{645}\u{6CC}\u{200C}\u{62E}\u{648}\u{627}\u{647}\u{645}"] {
+            XCTAssertEqual(SettingsChanges.oneLine(name), name)
+        }
+        XCTAssertEqual(SettingsChanges.oneLine("a\u{202E}b\u{2066}c\u{0}d\u{85}e"), "a\u{23CE}b\u{23CE}c\u{23CE}d\u{23CE}e")
     }
 
     func testGoingBackSaysTheOpposite() {

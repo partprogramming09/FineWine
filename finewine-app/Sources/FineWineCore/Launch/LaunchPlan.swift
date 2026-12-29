@@ -833,7 +833,8 @@ public struct LaunchPlanner {
         // What the game is known to need (Proton's table). The prefix's and the program's own
         // variables keep the last word; a DLL the user has an override for is left alone.
         let fixes = program.isCommand ? GameFixes() : gameFixes(for: program)
-        if !program.isCommand, prefix.metadata.settings.gameFixes, runtime.supports(.compatSwitches), let note = prefix.metadata.settings.gameFixChanges.note {
+        if !program.isCommand, prefix.metadata.settings.gameFixes,
+           let note = prefix.metadata.settings.gameFixChanges.effective(withSwitches: runtime.supports(.compatSwitches)).note {
             notes.append(note)
         }
         for (name, value) in fixes.environment where env[name] == nil { env[name] = value }
