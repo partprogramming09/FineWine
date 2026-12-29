@@ -691,10 +691,12 @@ public struct LaunchPlanner {
         -> (project: String, set: [(name: String, value: String)], remove: [(name: String, value: String)])? {
         guard let exe = WindowsPath.macURL(for: program.windowsPath, inPrefix: prefix.directory) else { return nil }
         let fix = unrealEngineSettings(for: program)
-        guard let project = fix?.project ?? UnrealEngineProject.name(forProgramAt: exe) else { return nil }
+        // With the fix off, what an earlier start wrote for it comes out again.
+        let unused = fix == nil ? realSteamAppID(for: program).flatMap { GameFixes.fixes(forSteamAppID: $0).unrealEngine } : nil
+        guard let project = fix?.project ?? unused?.project ?? UnrealEngineProject.name(forProgramAt: exe) else { return nil }
         let settings = prefix.metadata.settings
         var set = fix?.systemSettings ?? []
-        var remove: [(name: String, value: String)] = []
+        var remove = unused?.systemSettings ?? []
         let skip = (name: Self.unrealSetupVariable, value: "0")
         if settings.skipUnrealShaderSetup { set.append(skip) } else { remove.append(skip) }
         let threads = (name: Self.unrealCompileThreadsVariable, value: String(max(1, performanceCores)))

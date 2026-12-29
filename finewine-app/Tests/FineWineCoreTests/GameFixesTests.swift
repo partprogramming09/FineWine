@@ -171,6 +171,19 @@ final class StartupDialogTests: XCTestCase {
         XCTAssertNotNil(try f.service.planner(for: on).dialogAnswererPlan(for: on.metadata.programs[0]))
     }
 
+    func testTurningFixesOffTakesTheUnrealEngineSettingsOutAgain() throws {
+        let f = Fixture(answerer: false)
+        var prefix = try f.prefix(withGameAt: #"C:\G\MGSDelta.exe"#, steamAppID: "2417610")
+        func evictionEdits() throws -> [String]? {
+            guard let edits = try f.service.planner(for: prefix).unrealEngineEdits(for: prefix.metadata.programs[0]) else { return nil }
+            return edits.set.filter { $0.name == "r.pso.evictiontime" }.map { "set \(edits.project)=\($0.value)" }
+                + edits.remove.filter { $0.name == "r.pso.evictiontime" }.map { "remove \(edits.project)=\($0.value)" }
+        }
+        XCTAssertEqual(try evictionEdits(), ["set MGSDelta=0"])
+        prefix = try f.service.setGameFixes(false, in: prefix)
+        XCTAssertEqual(try evictionEdits(), ["remove MGSDelta=0"])
+    }
+
     func testNoAnswererWithoutTheSettingOrTheRuntimesProgram() throws {
         let f = Fixture(answerer: true)
         var cod = try f.prefix(withGameAt: #"C:\Games\BO3\BlackOps3.exe"#, steamAppID: "311210")
