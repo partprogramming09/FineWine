@@ -1750,7 +1750,9 @@ extension AppModel {
     func accept(_ preview: ProfilePreview, for prefix: Prefix?) {
         do {
             if let prefix {
-                try service.profiles.keep(prefix.metadata.settings, name: tr("profile.kept_name", prefix.name))
+                for settings in [prefix.metadata.settings, preview.unapplied].compactMap({ $0 }) {
+                    try service.profiles.keep(settings, name: tr("profile.kept_name", prefix.name))
+                }
             }
             let profile = preview.isShared ? try service.profiles.add(shared: preview.profile) : preview.profile
             profiles = service.profiles.list()

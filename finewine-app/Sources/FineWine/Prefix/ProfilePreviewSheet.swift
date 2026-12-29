@@ -9,6 +9,8 @@ struct ProfilePreview: Identifiable {
     var isShared: Bool
     /// The prefix it was chosen for; nil to ask.
     var prefixID: UUID?
+    /// What was edited in Configuration and not applied, which using the profile replaces too.
+    var unapplied: PrefixSettings?
 }
 
 /// Says what a profile changes before it changes anything. A shared one can also just be added.

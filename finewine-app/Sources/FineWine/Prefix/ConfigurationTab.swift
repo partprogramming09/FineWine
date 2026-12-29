@@ -227,12 +227,6 @@ struct ConfigurationTab: View {
         }
     }
 
-    /// Switches the draft to a profile's settings; Apply stores them, Revert goes back.
-    private func use(_ profile: SettingsProfile) {
-        load(profile.settings)
-        profileID = profile.id
-    }
-
     /// The profile the draft follows, and whether the draft still matches it.
     private var currentProfile: SettingsProfile? { model.profiles.first { $0.id == profileID } }
 
@@ -246,7 +240,9 @@ struct ConfigurationTab: View {
                     }
                     ForEach(model.profiles) { profile in
                         Button {
-                            use(profile)
+                            // Says what it changes first, and keeps what the prefix has.
+                            model.profilePreviews.append(ProfilePreview(profile: profile, isShared: false, prefixID: prefix.id,
+                                                                         unapplied: edited))
                         } label: {
                             if profile.id == profileID { Label(profile.name, systemImage: "checkmark") } else { Text(profile.name) }
                         }

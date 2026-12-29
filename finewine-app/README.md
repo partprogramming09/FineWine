@@ -493,8 +493,9 @@ Windows 11 reporting build 26100 (24H2), with DXMT and the hypervisor flag hidde
   or **Save These Settings as a Profile…** in its Configuration (which takes the settings as
   they are in the editor, applied or not).
 - **Use one** when making a prefix (the New Prefix sheet), or switch a prefix to one in its
-  Configuration: the profile's settings go into the editor, and **Apply** stores them. A prefix
-  remembers its profile and shows it, marked "(changed)" once its settings differ.
+  Configuration or from its **Game fixes** tag. It first says what changes, and what the prefix
+  had is kept as a profile to go back to, edits not applied yet included. A prefix remembers its
+  profile and shows it, marked "(changed)" once its settings differ.
 - **Change the game fixes** from a prefix's **Game fixes** tag, under Advanced: turn a known one
   off, or add one. For a game with no tag: Configuration → Graphics → Game fixes in detail. A
   profile carries these changes.
