@@ -9,6 +9,13 @@ The file lists the games that need something set to run. It is compiled into the
 Where the fixes come from: [34](34-proton-features.md) and
 [36](36-fixes-from-siliconium-and-macgamefix.md).
 
+## In the app
+
+A prefix whose games have known fixes shows a **Game fixes** tag beside its other tags. A click
+opens a panel that says they are applied by themselves, with one switch to turn them off. It is
+the same setting as Configuration → "Known fixes for games", stored at once and used from the
+game's next start.
+
 ## Adding a game
 
 Add one line to `games`, in order of Steam app id, and run `swift test` in `finewine-app/`:

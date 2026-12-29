@@ -166,6 +166,9 @@ struct ConfigurationTab: View {
         .onChange(of: search) {
             if !categories.contains(category), let first = categories.first { category = first }
         }
+        // The "Game fixes" tag stores its switch at once: the draft follows, or it would show as
+        // a change that Apply turns back.
+        .onChange(of: prefix.metadata.settings.gameFixes) { _, on in draft.gameFixes = on }
         // The bar at the top scrolls away with the settings, and a change made further down
         // was easy to leave unapplied (a switch turned on, never stored). While something is
         // unapplied the same two buttons stay in reach in the corner.

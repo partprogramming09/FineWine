@@ -665,6 +665,19 @@ public struct LaunchPlanner {
         return GameFixes.fixes(forSteamAppID: id)
     }
 
+    /// Whether the program is a game with known fixes that work with this runtime, whatever the
+    /// prefix's "Known fixes for games" setting says. It reads the game's files.
+    public func hasKnownFixes(for program: Program) -> Bool {
+        guard !program.isCommand else { return false }
+        if !GameFixes.launchArguments(forWindowsPath: program.windowsPath).isEmpty { return true }
+        guard let id = realSteamAppID(for: program) else { return false }
+        let fixes = GameFixes.fixes(forSteamAppID: id)
+        if fixes.unrealEngine != nil { return true }
+        guard runtime.supports(.compatSwitches) else { return false }
+        return !fixes.environment.isEmpty || !fixes.dllOverrides.isEmpty
+            || (!fixes.startupDialogExecutables.isEmpty && runtime.dialogAnswerer != nil)
+    }
+
     /// The Unreal Engine settings the game gets by itself (`GameFixes.unrealEngine`), if the
     /// prefix allows game fixes. Unlike the switches, these need nothing from the runtime.
     public func unrealEngineSettings(for program: Program) -> UnrealEngineSettings? {
