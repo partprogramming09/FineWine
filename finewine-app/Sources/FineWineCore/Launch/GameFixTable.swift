@@ -3,7 +3,7 @@ import Foundation
 /// The games and programs with known fixes, read from `game-fixes.json`. The file can only
 /// name fixes that are listed here, with values that are checked: it cannot set an environment
 /// variable of its own choice. One bad entry rejects the whole file.
-/// How to add a game: `docs/project-information/64-game-fixes-file.md`.
+/// How to add a game: `docs/project-information/65-game-fixes-file.md`.
 struct GameFixTable {
     /// The format of the file this version reads.
     static let format = 1
